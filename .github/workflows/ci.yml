@@ -48,6 +48,7 @@ jobs:
         persist-credentials: false
         ref: ${{ github.event.pull_request.head.sha || github.sha }}
     - uses: ./.github/actions/setup-node-pnpm
+    - uses: ./.github/actions/setup-python-uv
     - run: pnpm install --frozen-lockfile
     - run: pnpm test
   build:
@@ -788,6 +789,7 @@ jobs:
     - uses: actions/checkout@v6
       with:
         persist-credentials: false
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
     - uses: ./.github/actions/setup-python-uv
     - name: Enable pnpm via corepack
       run: |
@@ -842,16 +844,16 @@ jobs:
       if: ${{ always() }}
       uses: actions/upload-artifact@v6
       with:
-        name: component-vrt-negative-control-attachments
+        name: component-vrt-negative-control-attachments-${{ github.run_attempt }}
         path: .vitest-attachments/tests/component/__negative_control__/**
         if-no-files-found: error
         retention-days: 30
         include-hidden-files: true
     - name: Download negative control attachments (round-trip proof)
-      if: ${{ always() }}
+      if: ${{ always() && steps.upload-negative-control-attachments.outputs.artifact-id != '' }}
       uses: actions/download-artifact@v6
       with:
-        name: component-vrt-negative-control-attachments
+        artifact-ids: ${{ steps.upload-negative-control-attachments.outputs.artifact-id }}
         path: negative-control-download
     - name: Assert actual/diff PNGs survived the hidden-file upload round trip
       if: ${{ always() }}
@@ -1116,9 +1118,7 @@ jobs:
         {
           echo "## Component VRT (report-only, non-required — Issue #1389)"
           echo ""
-          echo "This job's pass/fail never blocks merge-ready: see the \`excluded\`"
-          echo "CLASSIFICATION_MAP entry for \`component-vrt-report\` in"
-          echo "\`.claude/skills/pr-review-judge/scripts/ci_verdict_summary_v2.py\`."
+          echo "Current-head evidence is consumed by the retained visual-impact-policy check."
           echo ""
           echo "### Environment fingerprint"
           echo "- typecheck outcome: $(classify_outcome "${TYPECHECK_OUTCOME}")"
@@ -1270,7 +1270,7 @@ jobs:
       if: ${{ needs.component-vrt-report.outputs.vrt_evidence_artifact_id != '' }}
       uses: actions/download-artifact@v6
       with:
-        name: component-vrt-evidence-manifest-${{ github.run_attempt }}
+        artifact-ids: ${{ needs.component-vrt-report.outputs.vrt_evidence_artifact_id }}
         path: evidence-manifest-download
     - name: Resolve component-vrt-report CheckRun id for current head
       id: component-vrt-check-run
