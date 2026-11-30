@@ -1422,6 +1422,10 @@ jobs:
     - uses: ./.github/actions/setup-python-uv
     - run: pnpm install --frozen-lockfile
     - run: uv sync --locked --group dev
+    - name: Validate retained Python sources and dependency lock
+      run: |
+        uv lock --check
+        uv run --locked ruff check .
     - name: Game and retained secret-boundary regressions
       run: uv run --locked pytest -q
     - name: Game schema and visual pipeline checks

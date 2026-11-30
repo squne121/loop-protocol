@@ -43,6 +43,7 @@ jobs:
           exit 1
         fi
         echo "OK: resolved pnpm version matches expected $expected_pnpm_version"
+    - uses: ./.github/actions/setup-python-uv
     - run: pnpm install --frozen-lockfile
     - run: pnpm typecheck
     - run: pnpm lint
@@ -220,6 +221,7 @@ jobs:
           exit 1
         fi
         echo "OK: resolved pnpm version matches expected $expected_pnpm_version"
+    - uses: ./.github/actions/setup-python-uv
     - run: pnpm install --frozen-lockfile
     - run: pnpm typecheck
     - run: pnpm lint

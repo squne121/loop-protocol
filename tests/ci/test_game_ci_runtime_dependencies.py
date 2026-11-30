@@ -56,3 +56,21 @@ def test_component_vrt_checkout_matches_the_reported_pr_head():
     checkout = next(s for s in job["steps"] if s.get("uses", "").startswith("actions/checkout@"))
     assert checkout["with"]["persist-credentials"] is False
     assert checkout["with"]["ref"] == "${{ github.event.pull_request.head.sha || github.sha }}"
+
+
+def test_pages_and_preview_install_uv_before_retained_tests():
+    """GIVEN deployment repeats unit tests WHEN running THEN install their Python tool."""
+    jobs = yaml.safe_load((ROOT / ".github/workflows/deploy-pages.yml").read_text())["jobs"]
+    for name in ("deploy-main", "deploy-pr"):
+        steps = jobs[name]["steps"]
+        test = next(i for i, step in enumerate(steps) if step.get("run", "").strip() == "pnpm test")
+        setup = [i for i, step in enumerate(steps) if step.get("uses") == "./.github/actions/setup-python-uv"]
+        assert len(setup) == 1 and setup[0] < test, name
+
+
+def test_retained_python_lane_keeps_lint_and_lock_validation():
+    """GIVEN Python game support remains WHEN validating THEN keep lint and lock checks."""
+    steps = _jobs()["python-test-core"]["steps"]
+    commands = "\n".join(s.get("run", "") for s in steps)
+    assert "uv run --locked ruff check ." in commands
+    assert "uv lock --check" in commands
