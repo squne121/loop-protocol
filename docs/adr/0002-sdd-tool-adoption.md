@@ -1,3 +1,5 @@
+> 2026-11-30 分割による更新: `docs/` のゲーム仕様を正本とする判断は維持します。旧 repository-local Spec Kit adapter / 自作運用 loop は非稼働保全へ分離し、専用 Skill をゲーム開発の必須入口にしません。
+
 ---
 adr_id: "0002"
 title: "SDD ツール採否 — Spec-Driven Development 運用方針"
@@ -223,7 +225,7 @@ dependency が materialize できない task は、implementation Issue とし�
 namespace 隔離方針:
 - Spec Kit 関連 skill は `spec-` prefix で命名する（例: `spec-doc-writer`, `spec-delta-issue`）
 - `.claude/skills/` / `.claude/commands/` への Spec Kit 自動生成 artifact の書き込みは禁止
-- 新規 skill 追加時は `docs/dev/agent-skill-boundaries.md` に責務境界を記録してから追加する
+- 新規 skill 追加時は `docs/dev/workflow.md` に責務境界を記録してから追加する
 - 将来の routing 設計（例: `issue-refinement-loop` → `spec-doc-writer` SubAgent）は後続 Issue で実装
 
 **implementation_execution_policy**（impl-review-loop 必須経路）:

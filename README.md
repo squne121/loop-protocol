@@ -88,3 +88,7 @@ pnpm preview
 - `assets/` は人手管理であり、AI は明示指示なしに直接編集しません。
 - ライセンスの詳細は `LICENSES/` と各ファイルの情報を確認してください。
 - 脆弱性報告は公開 Issue ではなく `SECURITY.md` の方針に従ってください。
+
+## 開発基盤の分離
+
+汎用 AI 運用資産は agent-platform で非稼働保全します。ゲーム開発は標準の Agent 機能と通常の Git / テストを使います。処置・互換残置・検証範囲は [分割記録](docs/dev/repository-split.md) を参照してください。

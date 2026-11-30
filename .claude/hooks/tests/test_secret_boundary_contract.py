@@ -14,7 +14,6 @@ Tests verify:
 """
 
 import json
-import os
 import re
 import subprocess
 from pathlib import Path
@@ -32,9 +31,6 @@ REPO_ROOT = _THIS_FILE.parent.parent.parent.parent  # worktree root
 
 SETTINGS_JSON_PATH = REPO_ROOT / ".claude" / "settings.json"
 GUARD_PATH = REPO_ROOT / ".claude" / "hooks" / "secret_boundary_guard.sh"
-WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "session-manifest.yml"
-ARTIFACTS_DIR = REPO_ROOT / "artifacts"
-SCHEMA_PATH = REPO_ROOT / "docs" / "schemas" / "agent-session-manifest.schema.json"
 
 
 # =============================================================================
@@ -85,32 +81,6 @@ def _scan_file_for_sentinel(file_path: Path, sentinel: str) -> list[str]:
 # =============================================================================
 
 
-def test_sentinel_not_in_artifacts(tmp_path):
-    """GIVEN a sentinel secret value and an artifacts/ directory with fixture files,
-    WHEN scanning artifacts/ dir,
-    THEN the sentinel must not appear in any form (raw/base64/base64url/hex/urlencoded/sha256/sha1/partial).
-
-    This test creates a clean fixture artifact (containing only non-sensitive data)
-    and verifies it does not contain any encoded form of the sentinel.
-    """
-    artifacts_dir = ARTIFACTS_DIR
-    artifacts_dir.mkdir(parents=True, exist_ok=True)
-
-    # Write a clean fixture artifact that must NOT contain the sentinel
-    fixture_file = artifacts_dir / "test_sentinel_clean_fixture.json"
-    fixture_file.write_text(
-        '{"status": "clean", "note": "fixture artifact for sentinel scan test"}\n'
-    )
-
-    try:
-        hits = []
-        for f in artifacts_dir.rglob("*"):
-            if f.is_file():
-                hits.extend(_scan_file_for_sentinel(f, SENTINEL_PLAINTEXT))
-        assert hits == [], f"Sentinel found in artifacts: {hits}"
-    finally:
-        if fixture_file.exists():
-            fixture_file.unlink()
 
 
 def test_sentinel_not_in_settings_json():
@@ -120,68 +90,6 @@ def test_sentinel_not_in_settings_json():
     assert hits == [], f"Sentinel found in settings.json: {hits}"
 
 
-def test_sentinel_producer_injection_does_not_leak(tmp_path):
-    """GIVEN a manifest JSON constructed with sentinel value injected as a mock input field,
-    WHEN scanning the manifest for all encoded variants of the sentinel,
-    THEN the sentinel value must not appear in the output (presence_only boundary check).
-
-    This directly tests AC10: the boundary is enforced such that raw secret values
-    do not propagate into manifest artifacts, even when present as input metadata.
-
-    Note: This test builds a fixture manifest that intentionally does NOT contain
-    the sentinel (simulating correct producer behavior), then asserts absence.
-    The sentinel is injected as a hook_input field which the producer is expected
-    to exclude from manifest output (presence_only mode).
-    """
-    import base64
-    import hashlib
-    import urllib.parse
-
-    # Simulate what a producer would output: a manifest that must NOT contain
-    # any encoded form of a sentinel secret. The fixture represents the
-    # 'correct' producer output (sentinel excluded, only presence noted).
-    simulated_manifest = {
-        "schema_version": "1.0",
-        "session_id": "test-session-412",
-        "secret_policy": {
-            "value_exposed": False,
-            "mode": "presence_only",
-            "producer_contract": {
-                "declared": True,
-                "id": "presence_only_no_secret_values",
-                "version": "v1",
-                "claims": {
-                    "secret_values_not_serialized": True,
-                    "presence_only": True,
-                },
-            },
-            "runtime_boundary": {
-                "attested": False,
-                "evidence_ref": None,
-            },
-        },
-        "hook_inputs": {
-            "gh_token_present": True,   # presence only — value not included
-        },
-        "artifacts": [],
-    }
-
-    manifest_file = tmp_path / "test_manifest.json"
-    manifest_file.write_text(json.dumps(simulated_manifest, indent=2))
-
-    hits = _scan_file_for_sentinel(manifest_file, SENTINEL_PLAINTEXT)
-    assert hits == [], (
-        f"Sentinel found in simulated producer manifest output: {hits}\n"
-        "This indicates the producer boundary is not enforcing presence_only mode."
-    )
-
-    # Also verify all variant forms are absent
-    variants = _encode_variants(SENTINEL_PLAINTEXT)
-    content = manifest_file.read_text()
-    for variant in variants:
-        assert variant not in content, (
-            f"Encoded sentinel variant '{variant[:20]}...' found in manifest output"
-        )
 
 
 # =============================================================================
@@ -529,121 +437,8 @@ def test_guard_blocks_read_tool_on_credential_files(sensitive_path):
 # =============================================================================
 
 
-def test_manifest_schema_has_secret_policy_property():
-    """GIVEN the agent-session-manifest schema JSON exists,
-    WHEN checking schema properties,
-    THEN 'secret_policy' must be defined as a property in the schema.
-
-    This is the schema-contract alternative to B2 (scripts/generate-session-manifest.mjs
-    is out of Allowed Paths). The schema serves as the authoritative contract.
-    """
-    if not SCHEMA_PATH.exists():
-        pytest.skip(f"Schema not found at {SCHEMA_PATH} — schema may not exist yet")
-
-    with open(SCHEMA_PATH) as f:
-        schema = json.load(f)
-
-    # Schema must define 'secret_policy' as a property
-    properties = schema.get("properties", {})
-    assert "secret_policy" in properties, (
-        f"'secret_policy' property not found in schema at {SCHEMA_PATH}.\n"
-        f"Existing properties: {list(properties.keys())}"
-    )
-
-    sp = properties["secret_policy"]
-    assert sp.get("type") == "object", (
-        f"'secret_policy' should be type 'object', got: {sp.get('type')}"
-    )
-
-    sp_props = sp.get("properties", {})
-    assert "value_exposed" in sp_props, (
-        "'secret_policy.value_exposed' field not defined in schema"
-    )
-    assert "mode" in sp_props, (
-        "'secret_policy.mode' field not defined in schema"
-    )
-    assert "producer_contract" in sp_props, (
-        "'secret_policy.producer_contract' field not defined in schema"
-    )
-    assert "runtime_boundary" in sp_props, (
-        "'secret_policy.runtime_boundary' field not defined in schema"
-    )
-    assert "boundary_enforced" not in sp_props, (
-        "'secret_policy.boundary_enforced' was deprecated in #536/#537 and must not exist in schema"
-    )
-
-    # required フィールドが正しく宣言されているか確認
-    sp_required = set(sp.get("required", []))
-    assert {"value_exposed", "mode", "producer_contract", "runtime_boundary"} <= sp_required, (
-        f"secret_policy.required must include all 4 fields, got: {sp_required}"
-    )
-
-    # additionalProperties: false が設定されているか確認
-    assert sp.get("additionalProperties") is False, (
-        "secret_policy must have additionalProperties: false"
-    )
-
-    # producer_contract の必須フィールド確認
-    pc = sp_props.get("producer_contract", {})
-    assert pc.get("type") == "object", "producer_contract must be type object"
-    pc_required = set(pc.get("required", []))
-    assert {"declared", "id", "version", "claims"} <= pc_required, (
-        f"producer_contract.required must include declared/id/version/claims, got: {pc_required}"
-    )
-
-    # runtime_boundary の必須フィールドと条件制約確認
-    rb = sp_props.get("runtime_boundary", {})
-    assert rb.get("type") == "object", "runtime_boundary must be type object"
-    rb_required = set(rb.get("required", []))
-    assert {"attested", "evidence_ref"} <= rb_required, (
-        f"runtime_boundary.required must include attested/evidence_ref, got: {rb_required}"
-    )
-    assert rb.get("allOf") or rb.get("if"), (
-        "runtime_boundary must have allOf or if/then for conditional evidence_ref contract"
-    )
 
 
-def test_manifest_fixture_with_secret_policy_validates_sentinel_absence():
-    """GIVEN a manifest fixture with secret_policy in correct shape,
-    WHEN scanning for sentinel value,
-    THEN the manifest fixture must be clean (no sentinel in any encoded form).
-
-    This tests that a 'schema valid manifest' with secret_policy does not
-    inadvertently include sentinel values.
-    """
-    manifest_with_policy = {
-        "schema_version": "1.0",
-        "session_id": "contract-test-412",
-        "secret_policy": {
-            "value_exposed": False,
-            "mode": "presence_only",
-            "producer_contract": {
-                "declared": True,
-                "id": "presence_only_no_secret_values",
-                "version": "v1",
-                "claims": {
-                    "secret_values_not_serialized": True,
-                    "presence_only": True,
-                },
-            },
-            "runtime_boundary": {
-                "attested": False,
-                "evidence_ref": None,
-            },
-        },
-        "metadata": {
-            "issue": 412,
-            "note": "contract test fixture",
-        },
-    }
-
-    # Serialize and verify no sentinel variant is present
-    serialized = json.dumps(manifest_with_policy)
-    variants = _encode_variants(SENTINEL_PLAINTEXT)
-    for variant in variants:
-        assert variant not in serialized, (
-            f"Encoded sentinel variant '{variant[:20]}...' found in manifest-with-secret-policy fixture"
-        )
 
 
 # =============================================================================
@@ -677,14 +472,6 @@ def test_settings_deny_has_dot_slash_prefix_forms():
 # =============================================================================
 
 
-def test_workflow_no_pull_request_target():
-    """GIVEN session-manifest.yml exists, WHEN checking triggers,
-    THEN pull_request_target must not appear."""
-    assert WORKFLOW_PATH.exists(), f"Workflow not found: {WORKFLOW_PATH}"
-    content = WORKFLOW_PATH.read_text()
-    assert "pull_request_target" not in content, (
-        "session-manifest.yml must not use pull_request_target trigger"
-    )
 
 
 # =============================================================================
@@ -692,21 +479,6 @@ def test_workflow_no_pull_request_target():
 # =============================================================================
 
 
-def test_workflow_permissions_read_only():
-    """GIVEN session-manifest.yml exists, WHEN checking permissions,
-    THEN write permissions must not be present."""
-    assert WORKFLOW_PATH.exists(), f"Workflow not found: {WORKFLOW_PATH}"
-    content = WORKFLOW_PATH.read_text()
-    # Disallow write permissions
-    assert not re.search(r"write-all", content), (
-        "session-manifest.yml must not have write-all permissions"
-    )
-    assert not re.search(r"issues:\s*write", content), (
-        "session-manifest.yml must not have issues: write permission"
-    )
-    assert not re.search(r"pull-requests:\s*write", content), (
-        "session-manifest.yml must not have pull-requests: write permission"
-    )
 
 
 # =============================================================================
@@ -714,15 +486,6 @@ def test_workflow_permissions_read_only():
 # =============================================================================
 
 
-def test_workflow_no_secrets_reference():
-    """GIVEN session-manifest.yml exists, WHEN checking secrets usage,
-    THEN secrets. must not appear."""
-    assert WORKFLOW_PATH.exists(), f"Workflow not found: {WORKFLOW_PATH}"
-    content = WORKFLOW_PATH.read_text()
-    matches = re.findall(r"secrets\.", content)
-    assert not matches, (
-        f"session-manifest.yml must not reference secrets., found {len(matches)} occurrence(s)"
-    )
 
 
 # =============================================================================

@@ -1,3 +1,5 @@
+> 2026-11-30 分割注記: 旧 pr-review-judge 集約の参照は歴史説明です。現在のゲーム CI 集約は `.github/workflows/ci.yml` の直接の job 結果照合を使い、視覚 evidence producer と trusted consumer は保持します。
+
 ---
 adr_id: "0009"
 title: "Visual Impact Evidence Producer: Same-Run Producer Authenticity (Fixed Producer / Attestation Adoption Decision)"
@@ -43,7 +45,7 @@ superseded_by: null
 
 `.github/workflows/visual-impact-consumer.yml` および `.github/workflows/visual-impact-policy.yml` は過去(`3559ad21`)・現在(`8d405a44`)いずれのcommitにも存在しない（過去のIssue本文の誤記であり、OWNER指摘・fact-check済み）。
 
-`visual-impact-policy` は、`docs/ops/branch-protection.md` の2026-08-08時点のlive確認記録によれば、GitHub 側の branch protection / ruleset のいずれにも required check として登録されていない（本ADR修正時点でlive branch protection APIを再確認できていないため、確認日付きの記録として扱う）。一方、このリポジトリ自身のCI判定器（`.claude/skills/pr-review-judge/scripts/ci_verdict_summary_v2.py` の `CLASSIFICATION_MAP`）は `("ci", "visual-impact-policy"): "required"` として分類しており、`classification == "unknown"` は `determine_check_verdict()` が常に blocking（`gh_error`）として扱う。したがって GitHub側のrequired登録有無に関わらず、このリポジトリのPRレビュー経路では実質的にgatingされている。
+`visual-impact-policy` は、`docs/ops/branch-protection.md` の2026-08-08時点のlive確認記録によれば、GitHub 側の branch protection / ruleset のいずれにも required check として登録されていない（本ADR修正時点でlive branch protection APIを再確認できていないため、確認日付きの記録として扱う）。一方、このリポジトリ自身のCI判定器（[旧CI集約実装](https://github.com/squne121/loop-protocol/blob/177c7ff83cc29bdcfafd0b8eaa05b25af7a775bf/.claude/skills/pr-review-judge/scripts/ci_verdict_summary_v2.py) の `CLASSIFICATION_MAP`）は `("ci", "visual-impact-policy"): "required"` として分類しており、`classification == "unknown"` は `determine_check_verdict()` が常に blocking（`gh_error`）として扱う。したがって GitHub側のrequired登録有無に関わらず、このリポジトリのPRレビュー経路では実質的にgatingされている。
 
 ## Considered Options（検討した選択肢）
 
@@ -66,7 +68,7 @@ GitHub公式ドキュメントの確認結果: attestationの署名対象は、s
 ## Decision
 Decision: DEFER
 ## Rationale
-- 個人趣味開発プロジェクトであり、`same-run producer authenticity` の脅威モデルは「リポジトリへのPR作成権限を持つ攻撃者が、自分のPR内でVRT評価ロジックの実行結果を偽装する」という限定的なものである。`visual-impact-policy` はGitHub側のbranch protection/rulesetでは2026-08-08時点の記録ではまだrequired checkとして登録されていない（`docs/ops/branch-protection.md`、確認日付きのdrift記録。本ADR修正時点でlive branch protection APIを再確認できていないため、現時点で確実に未登録とは断定しない）。一方、このリポジトリ自身のCI判定器（`.claude/skills/pr-review-judge/scripts/ci_verdict_summary_v2.py` の `REQUIRED_CHECKS` および `CLASSIFICATION_MAP`）は `("ci", "visual-impact-policy")` をrequired扱いしており、少なくともこのリポジトリ内部のmerge-ready/CI判定はこのsignalに依存している。したがって、同一run内producer偽装が成立した場合の実害を「1つのCI signalの誤報告に留まる」と軽視すべきではなく、誤ったCI green（same-run producer改変による偽装成功）が人間のレビュー/マージ判断を誤誘導する可能性は現に受容している、と捉えるのが正確である。
+- 個人趣味開発プロジェクトであり、`same-run producer authenticity` の脅威モデルは「リポジトリへのPR作成権限を持つ攻撃者が、自分のPR内でVRT評価ロジックの実行結果を偽装する」という限定的なものである。`visual-impact-policy` はGitHub側のbranch protection/rulesetでは2026-08-08時点の記録ではまだrequired checkとして登録されていない（`docs/ops/branch-protection.md`、確認日付きのdrift記録。本ADR修正時点でlive branch protection APIを再確認できていないため、現時点で確実に未登録とは断定しない）。一方、このリポジトリ自身のCI判定器（[旧CI集約実装](https://github.com/squne121/loop-protocol/blob/177c7ff83cc29bdcfafd0b8eaa05b25af7a775bf/.claude/skills/pr-review-judge/scripts/ci_verdict_summary_v2.py) の `REQUIRED_CHECKS` および `CLASSIFICATION_MAP`）は `("ci", "visual-impact-policy")` をrequired扱いしており、少なくともこのリポジトリ内部のmerge-ready/CI判定はこのsignalに依存している。したがって、同一run内producer偽装が成立した場合の実害を「1つのCI signalの誤報告に留まる」と軽視すべきではなく、誤ったCI green（same-run producer改変による偽装成功）が人間のレビュー/マージ判断を誤誘導する可能性は現に受容している、と捉えるのが正確である。
 - Option 3（固定producer + attestation）は、「未承認producerが固定producerを呼ばずに自前生成したartifactで成功を偽装する」経路への追加保証を提供し得る。ただし、その保証がVRT処理の意味的な正しさ（所定の比較が実際に正しく実行されたか）まで届くかは、固定producer自体の設計（呼び出し元の結果を無条件に署名するのか、独立検証してから署名するのか）に依存し、実装して詰めなければ確定しない未決事項である。この設計を詰めてproducerを`ci.yml`から切り出し、caller側に`attestations: write`/`id-token: write`を付与し、reusable workflow化・signer identity検証・互換移行の保守コストを負担することは、脅威モデルが上記の限定的な範囲（same-run producer authenticity）に留まる個人開発規模の現時点では、得られる追加保証に対して費用が見合わない。
 - Option 2（full-SHA pinningのみ）は、workflow定義の改変不可性は得られるが、それ自体はOption 1が既に持つ保証（base-locked evaluator materialization, Issue #2019 P0-6）を大きく超えるものではなく、`ci.yml`からのproducer job切り出しという移行コストに見合う追加保証が小さい。
 - Option 1（現状維持）は、既に実装済みの3層防御（cross-run/attempt CheckRun substitution、artifact run/attempt整合性、V3 manifest identity整合性）を後退させず、same-run producer authenticityの未保証範囲を正確に文書化することで、コスト0で現状の透明性を確保する。
@@ -94,7 +96,7 @@ Decision: DEFER
 N/A — Decision が DEFER のため、trust boundary（signer identity / consumed evidence / execution identity / producer responsibility / guarantee boundary）の確定は不要。Option 3 採用時の設計要件は `## Considered Options（検討した選択肢）` の Option 3 に記載した論点を再検討の出発点とする。
 
 ## Migration Plan
-N/A — Decision が DEFER のため、段階移行計画は不要。将来 ADOPT へ再決定された場合、`## Reconsideration Trigger` の条件成立を契機に、互換consumer先行 → 参照可能な固定producer → caller切り替え → enforcement、という段階移行と、既存CheckRun照合・job outputs・V3整合性・CI判定器（`.claude/skills/pr-review-judge/scripts/ci_verdict_summary_v2.py` の `("ci", "visual-impact-policy"): "required"` 分類）との互換確認を必須とすることを、follow-up Issueの設計前提として記録する。
+N/A — Decision が DEFER のため、段階移行計画は不要。将来 ADOPT へ再決定された場合、`## Reconsideration Trigger` の条件成立を契機に、互換consumer先行 → 参照可能な固定producer → caller切り替え → enforcement、という段階移行と、既存CheckRun照合・job outputs・V3整合性・CI判定器（[旧CI集約実装](https://github.com/squne121/loop-protocol/blob/177c7ff83cc29bdcfafd0b8eaa05b25af7a775bf/.claude/skills/pr-review-judge/scripts/ci_verdict_summary_v2.py) の `("ci", "visual-impact-policy"): "required"` 分類）との互換確認を必須とすることを、follow-up Issueの設計前提として記録する。
 
 ## Verification Design
 N/A — Decision が DEFER のため、新規検証設計の確定は不要。既存の検証資産（`scripts/agent-ops/tests/test_visual_impact_v3_manifest_seams.py` 等のV3 seam test、`scripts/agent-ops/tests/test_resolve_visual_impact_checkrun_adversarial.py` のCheckRun adversarial test）は、cross-run/attempt substitution・V3 identity整合性の既存保証を検証する現行資産として維持する。将来ADOPT時は、これらの既存資産を拡張し、正常系（legitimate producer/evidence → trusted verifier success）と境界negative control（producer省略・別job artifact混入・signer digest不一致・検証API失敗の区別）を追加する方針を、再決定時の設計前提として記録する。
@@ -128,7 +130,7 @@ untrusted ZIP artifactの展開は `scripts/agent-ops/resolve_visual_impact.py` 
 - `.github/workflows/visual-impact-trusted-consumer.yml`（trusted consumer、ZIP展開箇所）
 - `docs/dev/visual-impact.schema.json`（`VISUAL_IMPACT_DECISION_V1` schema）
 - `docs/ops/branch-protection.md`（required check registration drift記録）
-- `.claude/skills/pr-review-judge/scripts/ci_verdict_summary_v2.py`（`CLASSIFICATION_MAP` の `("ci", "visual-impact-policy"): "required"`）
+- [旧CI集約実装](https://github.com/squne121/loop-protocol/blob/177c7ff83cc29bdcfafd0b8eaa05b25af7a775bf/.claude/skills/pr-review-judge/scripts/ci_verdict_summary_v2.py)（`CLASSIFICATION_MAP` の `("ci", "visual-impact-policy"): "required"`）
 - GitHub公式ドキュメント「Reusing workflow configurations」（reusable workflowのSHA固定・呼び出し元checkout挙動に関する一次資料。Option 2の検討で参照）
 - GitHub公式ドキュメント「Artifact attestations concept」および「SLSA v1 Build Level 3」ガイド（attestation predicateの限界・必要な権限要件に関する一次資料。Option 3の検討で参照）
 - GitHub CLIの`gh attestation verify`コマンドのマニュアル（`--signer-workflow` / `--signer-digest`オプションの仕様確認元。Option 3の検討で参照）

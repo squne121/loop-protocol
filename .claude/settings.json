@@ -5,13 +5,6 @@
       "Bash(pnpm lint)",
       "Bash(pnpm test)",
       "Bash(pnpm build *)",
-      "Bash(uv run python3 scripts/agent-guards/skill_runtime_exec.py --command-id preflight.run --issue-number * --repo squne121/loop-protocol)",
-      "Bash(uv run python3 scripts/agent-guards/skill_runtime_exec.py --command-id preflight.run.with_anchor --issue-number * --repo squne121/loop-protocol --anchor-comment-url *)",
-      "Bash(uv run --locked python3 .claude/skills/edit-issue/scripts/*.py *)",
-      "Bash(uv run --locked python3 .claude/skills/post-merge-cleanup/scripts/*.py *)",
-      "Bash(uv run --locked python3 .claude/skills/create-issue/scripts/*.py *)",
-      "Bash(uv run python3 scripts/agent-guards/controlled_skill_mutation_exec.py *)",
-      "Bash(.claude/skills/create-issue/scripts/*.sh *)",
       "Bash(git status *)",
       "Bash(git diff *)",
       "Bash(git branch *)",
@@ -31,11 +24,7 @@
       "Bash(gh pr review *)",
       "Bash(gh pr comment *)",
       "Bash(gh pr view *)",
-      "Bash(gh api *)",
-      "Read(.claude/agents/**)",
-      "Edit(.claude/agents/**)",
-      "Read(.claude/skills/**)",
-      "Edit(.claude/skills/**)"
+      "Bash(gh api *)"
     ],
     "ask": [],
     "deny": [
@@ -78,85 +67,7 @@
   "enabledPlugins": {
     "context-mode@context-mode": true
   },
-  "statusLine": {
-    "type": "command",
-    "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/task_context/statusline.py",
-    "padding": 0
-  },
   "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/task_context/hook_entry.py", "SessionStart"],
-            "timeout": 5
-          }
-        ]
-      }
-    ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/task_context/hook_entry.py", "UserPromptSubmit"],
-            "timeout": 2
-          }
-        ]
-      }
-    ],
-    "UserPromptExpansion": [
-      {
-        "matcher": "task",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/task_context/hook_entry.py", "UserPromptExpansion"],
-            "timeout": 2
-          }
-        ]
-      }
-    ],
-    "CwdChanged": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/task_context/hook_entry.py", "CwdChanged"],
-            "timeout": 5
-          }
-        ]
-      }
-    ],
-    "SubagentStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/task_context/hook_entry.py", "SubagentStart"],
-            "timeout": 5
-          }
-        ]
-      }
-    ],
-    "SessionEnd": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/task_context/hook_entry.py", "SessionEnd"],
-            "timeout": 5
-          }
-        ]
-      }
-    ],
     "PreToolUse": [
       {
         "matcher": "Bash|Read|Write|Edit|Grep|Glob|MultiEdit",
@@ -166,155 +77,6 @@
             "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/secret_boundary_guard.sh",
             "args": [],
             "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "Bash|Write|Edit|MultiEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-japanese-prose.sh",
-            "args": [],
-            "timeout": 15
-          }
-        ]
-      },
-      {
-        "matcher": "Bash|Write|Edit|MultiEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/ci_test_performance_advisory.sh",
-            "args": [],
-            "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "Bash|Write|Edit|MultiEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/root_temporary_residue_advisory.sh",
-            "args": [],
-            "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "SendMessage",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/task_context/hook_entry.py", "PreToolUse"],
-            "timeout": 5
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "if": "Bash(herdr *)",
-            "command": "python3",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/task_context/hook_entry_bash_herdr.py", "PreToolUse"],
-            "timeout": 5
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/session_manifest_coordinator.sh",
-            "args": [],
-            "timeout": 55
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/task_context/hook_entry.py", "Stop"],
-            "timeout": 5
-          }
-        ]
-      }
-    ],
-    "StopFailure": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/session_manifest_coordinator.sh",
-            "args": [],
-            "timeout": 55
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/task_context/hook_entry.py", "StopFailure"],
-            "timeout": 5
-          }
-        ]
-      }
-    ],
-    "SubagentStop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/session_manifest_coordinator.sh",
-            "args": [],
-            "timeout": 55
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/task_context/hook_entry.py", "SubagentStop"],
-            "timeout": 5
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Bash|Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/session_manifest_debounce.mjs"
-            ],
-            "timeout": 10,
-            "async": true
-          }
-        ]
-      },
-      {
-        "matcher": "Agent",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/task_context/hook_entry.py", "PostToolUse"],
-            "timeout": 5
           }
         ]
       }

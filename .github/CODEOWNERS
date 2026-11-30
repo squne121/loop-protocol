@@ -25,4 +25,3 @@
 /scripts/agent-ops/resolve_visual_impact.mjs @squne121
 /.github/workflows/ci.yml @squne121
 /.github/CODEOWNERS @squne121
-/.claude/skills/pr-review-judge/scripts/ci_verdict_summary_v2.py @squne121
