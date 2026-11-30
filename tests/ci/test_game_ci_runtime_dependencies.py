@@ -74,3 +74,24 @@ def test_retained_python_lane_keeps_lint_and_lock_validation():
     commands = "\n".join(s.get("run", "") for s in steps)
     assert "uv run --locked ruff check ." in commands
     assert "uv lock --check" in commands
+
+
+def test_negative_control_retry_is_bounded_and_keeps_exact_artifact_identity():
+    """GIVEN artifact-list propagation lag WHEN retrying THEN keep the upload ID and fail closed."""
+    steps = _jobs()["component-vrt-report"]["steps"]
+    downloads = [s for s in steps if s.get("with", {}).get("path") == "negative-control-download"]
+    assert len(downloads) == 3
+    for n, step in enumerate(downloads, 1):
+        assert step["id"] == f"download-negative-control-{n}"
+        assert step["with"]["artifact-ids"] == "${{ steps.upload-negative-control-attachments.outputs.artifact-id }}"
+        assert "name" not in step["with"]
+        assert step.get("continue-on-error", False) is (n < 3)
+        if n > 1:
+            assert f"steps.download-negative-control-{n - 1}.outcome == 'failure'" in step["if"]
+    waits = [s for s in steps if s.get("id", "").startswith("wait-negative-control-")]
+    assert [s["run"] for s in waits] == ["sleep 5", "sleep 10"]
+    for n, step in enumerate(waits, 1):
+        assert f"steps.download-negative-control-{n}.outcome == 'failure'" in step["if"]
+    proof = next(s for s in steps if s.get("id") == "verify-negative-control-attachments")
+    assert steps.index(downloads[-1]) < steps.index(proof)
+    assert "exit 1" in proof["run"]

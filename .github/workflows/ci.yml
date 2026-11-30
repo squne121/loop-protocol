@@ -850,7 +850,32 @@ jobs:
         retention-days: 30
         include-hidden-files: true
     - name: Download negative control attachments (round-trip proof)
+      id: download-negative-control-1
+      continue-on-error: true
       if: ${{ always() && steps.upload-negative-control-attachments.outputs.artifact-id != '' }}
+      uses: actions/download-artifact@v6
+      with:
+        artifact-ids: ${{ steps.upload-negative-control-attachments.outputs.artifact-id }}
+        path: negative-control-download
+    - name: Wait before negative-control download retry 1
+      id: wait-negative-control-1
+      if: ${{ !cancelled() && steps.upload-negative-control-attachments.outputs.artifact-id != '' && steps.download-negative-control-1.outcome == 'failure' }}
+      run: sleep 5
+    - name: Retry negative-control download 1
+      id: download-negative-control-2
+      continue-on-error: true
+      if: ${{ !cancelled() && steps.upload-negative-control-attachments.outputs.artifact-id != '' && steps.download-negative-control-1.outcome == 'failure' }}
+      uses: actions/download-artifact@v6
+      with:
+        artifact-ids: ${{ steps.upload-negative-control-attachments.outputs.artifact-id }}
+        path: negative-control-download
+    - name: Wait before negative-control download retry 2
+      id: wait-negative-control-2
+      if: ${{ !cancelled() && steps.upload-negative-control-attachments.outputs.artifact-id != '' && steps.download-negative-control-2.outcome == 'failure' }}
+      run: sleep 10
+    - name: Retry negative-control download 2
+      id: download-negative-control-3
+      if: ${{ !cancelled() && steps.upload-negative-control-attachments.outputs.artifact-id != '' && steps.download-negative-control-2.outcome == 'failure' }}
       uses: actions/download-artifact@v6
       with:
         artifact-ids: ${{ steps.upload-negative-control-attachments.outputs.artifact-id }}
