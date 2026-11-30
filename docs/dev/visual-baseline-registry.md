@@ -1,3 +1,5 @@
+> 2026-11-30 分割注記: 旧 pr-review-judge 集約の参照は歴史説明です。現在のゲーム CI 集約は `.github/workflows/ci.yml` の直接の job 結果照合を使い、視覚 evidence producer と trusted consumer は保持します。
+
 ---
 title: 視覚 Baseline Contract Registry
 description: 視覚 baseline 契約台帳の正本であり、基準画像と検証条件を日本語で説明する文書
@@ -980,7 +982,7 @@ required check が fail して止まる。手元実行だけのゲートにし�
   `tests/component/__screenshots__/`（committed baseline と、mismatch 時の
   actual/expected/diff）を artifact として保存する。この job の pass/fail が
   `ci-verdict-summary` の merge-ready 判定を絶対にブロックしないよう、
-  `.claude/skills/pr-review-judge/scripts/ci_verdict_summary_v2.py` の
+  [旧CI集約実装](https://github.com/squne121/loop-protocol/blob/177c7ff83cc29bdcfafd0b8eaa05b25af7a775bf/.claude/skills/pr-review-judge/scripts/ci_verdict_summary_v2.py) の
   `CLASSIFICATION_MAP` に `("ci", "component-vrt-report"): "excluded"` を登録
   済み（Scope Delta）。
 - `active CI suites` と `check-visual-artifact-pipeline` の `cross-validation` が揃っていない場合、`legacy-current` / `pending-baseline`

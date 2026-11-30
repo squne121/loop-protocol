@@ -1,27 +1,15 @@
 # SSOT レジストリ（SSOT カタログの正本）
 
 本ドキュメントは `docs/` 配下を SSOT として扱う際の **カタログの唯一の正本（docs 層）** である。
-`match-ssot.sh` は本ドキュメントを動的に読み取り、SSOT discovery を行う。
+対象文書をこの索引から選び、通常のファイル読取・検索で確認する。
 
-新規 SSOT を追加した場合は、本ドキュメントのみを手編集すること。`match-ssot.sh` は本ドキュメントを動的に読むため、エントリ追加で自動反映される（発見性ギャップ防止）。
+新しい正本を追加した場合は、この索引の対応項目と参照先を更新する。旧専用 Skill は必須にしない。
 
 ## エントリ形式
 
 各エントリは以下のフィールドを持つ:
 
 ```
-- id: <識別子>
-  path: <docs/ 相対パス>
-  title: <文書タイトル>
-  keywords: [<comma-separated キーワードリスト>]
-  description: <主題の短い説明>
-  sections: [<代表的な見出し>]  # 任意
-```
-
----
-
-## 開発運用 (`docs/dev/`)
-
 - id: workflow
   path: docs/dev/workflow.md
   title: LOOP_PROTOCOL 開発運用ワークフロー（SSOT）
@@ -32,46 +20,6 @@
     - "## Issue 駆動開発フロー"
     - "## テスト戦略（3 層責務分離）"
     - "## Worktree 配置規約"
-
-- id: execution-planning-policy
-  path: docs/dev/workflow.md
-  title: Execution Planning Policy (canonical SSOT)
-  keywords: [execution-planning, issue-execution-decision, semantic-planning, collision-derived, relation-type, downstream-policy, equivalence, consumer-compatibility]
-  description: ISSUE_EXECUTION_DECISION_V1 の正規化済み静的契約を一意に定める実行計画の正本。下流 consumer が意味を再分類しない境界と legacy/V1 digest equivalence migration を規定する（open-pr の overlap hard gate は #1679 により production path から完全に削除済み。canonical repository 解決の fail-closed hard gate のみが overlap 機能から独立して維持される）。
-  sections:
-    - "## Execution Planning Policy (canonical SSOT)"
-
-- id: agent-skill-boundaries
-  path: docs/dev/agent-skill-boundaries.md
-  title: Agent / Skill 責務境界
-  keywords: [agent, skill, subagent, 責務, role, control-plane, data-plane, loop_state, 人間承認, parallel, concurrent, race, 並列実行, volatile-roots]
-  description: SubAgent / Skill 責務境界・オーケストレーター設計原則・ループ内人間承認原則・並列エージェント実行安全性
-  sections:
-    - "## SubAgent 役割分類と permissionMode 一覧"
-    - "## オーケストレーター設計原則"
-    - "## Loop Sequencing & Preconditions"
-    - "## Parallel Agent Runtime Safety"
-
-- id: github-ops
-  path: docs/dev/github-ops.md
-  title: GitHub Ops 運用ルール
-  keywords: [gh, github, ops, body-file, parent_mode, comment, label, issue, pr]
-  description: "`gh` CLI 利用規約・body-file guard・Parent Mode・コメント記録テンプレ"
-  sections:
-    - "## Body File Guidance"
-    - "## Parent Issue の Machine-Readable Contract"
-    - "## ラベル運用"
-
-- id: milestone-ops
-  path: docs/dev/milestone-ops.md
-  title: Milestone 運用規約（SSOT）
-  keywords: [milestone, github-milestone, milestone-ops, milestone作成, milestone割当, milestone-close, milestone-rollup, due_on, リリース目標, フェーズ区切り]
-  description: GitHub Milestone の作成・割当・close・rollup の正本。AI エージェントが Milestone 操作を行う際はこの文書を参照する
-  sections:
-    - "## Milestone の責務"
-    - "## Milestone 命名規則"
-    - "## AI エージェント操作フロー"
-    - "## Milestone close 条件"
 
 - id: directory-structure
   path: docs/dev/directory-structure.md
@@ -90,41 +38,6 @@
   title: Runtime Verification Policy（動作検証ポリシー）
   keywords: [runtime, verification, policy, skip, exit77, immediate, deferred, not_applicable]
   description: 動作検証 AC の運用規約
-
-- id: claude-code-memory-policy
-  path: docs/dev/claude-code-memory-policy.md
-  title: Claude Code Auto memory 保存判断ポリシー
-  keywords: [auto-memory, memory, MEMORY.md, claude-code, claude-gpt, 保存判断, 棚卸し, 進捗スナップショット, subagent-memory]
-  description: Claude Code / Claude-GPT の Auto memory に保存する情報の選別基準、保存時の 4 操作、判別 fixture、手動棚卸し手順の正本。運用上の指針であり enforcement ではない
-  sections:
-    - "## 保存先の決定表"
-    - "## 保存時の 4 つの操作結果"
-    - "## 判別 fixture"
-    - "## 可逆的な手動棚卸し手順"
-
-- id: workflows-design-docs-refinement
-  path: docs/dev/workflows/issue-refinement-loop-design.md
-  title: issue-refinement-loop 詳細設計ノート（derived_design_note）
-  keywords: [issue-refinement-loop, planner, state-machine, loop-state, escalation]
-  description: |
-    issue-refinement-loop の詳細設計ノート（ssot_classification: derived_design_note）。
-    canonical_sources の正本と矛盾した場合は正本が勝つ（conflict_rule: canonical_sources_win）。
-  sections:
-    - "## State Model"
-    - "## Failure Modes and Recovery"
-    - "## SubAgent Contract Matrix"
-
-- id: workflows-design-docs-impl-review
-  path: docs/dev/workflows/impl-review-loop-design.md
-  title: impl-review-loop 詳細設計ノート（derived_design_note）
-  keywords: [impl-review-loop, subagent-contract, loop-state, escalation, state-machine]
-  description: |
-    impl-review-loop の詳細設計ノート（ssot_classification: derived_design_note）。
-    canonical_sources の正本と矛盾した場合は正本が勝つ（conflict_rule: canonical_sources_win）。
-  sections:
-    - "## State Model"
-    - "## Failure Modes and Recovery"
-    - "## SubAgent Contract Matrix"
 
 - id: release-distribution-policy
   path: docs/dev/release-distribution-policy.md
@@ -388,14 +301,14 @@ directory_mappings:
       - docs/dev/workflow.md
   - pattern: ".claude/skills/**"
     ssots:
-      - docs/dev/agent-skill-boundaries.md
+      - docs/dev/workflow.md
       - docs/dev/workflow.md
   - pattern: ".claude/agents/**"
     ssots:
-      - docs/dev/agent-skill-boundaries.md
+      - docs/dev/workflow.md
   - pattern: ".github/**"
     ssots:
-      - docs/dev/github-ops.md
+      - docs/dev/workflow.md
       - docs/dev/workflow.md
   - pattern: ".github/workflows/**"
     ssots:
@@ -415,7 +328,7 @@ directory_mappings:
   - pattern: "docs/dev/workflows/**"
     ssots:
       - docs/dev/workflow.md
-      - docs/dev/agent-skill-boundaries.md
+      - docs/dev/workflow.md
       - docs/dev/ssot-registry.md
 ```
 
@@ -429,7 +342,7 @@ derived artifact は `docs/` SSOT に矛盾した場合、`docs/` が勝つ（co
 | Path | Source | Role | 生成方法 | 注意事項 |
 |------|--------|------|----------|----------|
 | `.specify/` | specify-cli v0.8.13 upstream | derived workbench artifact | throwaway spike (#298) で `specify init --here --no-git --integration claude --force` を実行し、手動マージ（Issue #303） | 直接 `specify init` による再生成禁止。ADR 0002 `direct_speckit_implement_on_main: prohibited` 準拠。`.specify/memory/constitution.md` を docs/ SSOT の上位に置くことも禁止。 |
-| `.claude/skills/speckit-*/` | specify-cli v0.8.13 upstream | reviewed upstream snapshot | throwaway spike (#298) の成果物を Issue #303 で手動マージ | upstream 名のまま維持。250 行超 SKILL.md は Tier 3 扱いで on-demand loading のみ許可（詳細は `docs/dev/agent-skill-boundaries.md`）。 |
+| `.claude/skills/speckit-*/` | specify-cli v0.8.13 upstream | reviewed upstream snapshot | throwaway spike (#298) の成果物を Issue #303 で手動マージ | upstream 名のまま維持。250 行超 SKILL.md は Tier 3 扱いで on-demand loading のみ許可（詳細は `docs/dev/workflow.md`）。 |
 
 ---
 
@@ -439,6 +352,6 @@ derived artifact は `docs/` SSOT に矛盾した場合、`docs/` が勝つ（co
 
 1. 本ドキュメント（`docs/dev/ssot-registry.md`）のみを手編集してエントリを追加する
 2. `match-ssot.sh` が本ドキュメントを動的に読み取るため、エントリ追加で自動反映される
-3. `.claude/skills/ssot-discovery/SKILL.md` の説明・例を更新（内容が変わった場合）
+3. `docs/dev/ssot-registry.md` の説明・例を更新（内容が変わった場合）
 
 SSOT 文書削除時は本ドキュメントからエントリを削除し、参照していた skill / agent も同 PR で更新する。

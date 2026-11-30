@@ -1,3 +1,5 @@
+> 分割後の運用: 本文の旧 Skill / gate 名は過去の接続の説明です。仕様の lifecycle は維持しますが、専用 Skill の存在・起動を前提にしません。
+
 # Product Spec Lifecycle
 
 ```yaml
@@ -14,7 +16,7 @@ normative_references:
 
 この文書は **policy / reference 文書**である。AI が直接実行手順として読む操作マニュアルではない。
 
-- 具体的な作業手順（spec 作成・レビュー・修正・Issue 化）は、既存のループ（`issue-refinement-loop` / `impl-review-loop` / `issue-contract-review`）に従う。
+- 具体的な作業手順（spec 作成・レビュー・修正・Issue 化）は `docs/dev/workflow.md` に従い、通常の Agent 機能・Git・PR を使用する。旧専用ループの起動は要求しない。
 - この文書は `docs/product/**` ライフサイクルの規則・制約・状態遷移を定義する参照 SSOT として機能する。
 
 ## Authority / Responsibility Boundary
@@ -28,7 +30,7 @@ It does **not** redefine repository-wide execution workflow.
 | Product spec lifecycle | This document | `docs/product/**` taxonomy, status transitions, creation / update / archive rules, compact spec, diff-first updates, EARS usage, trace links, spec delta flow, registry entry templates |
 | SDD tool policy / generated artifact boundary | `docs/adr/0002-sdd-tool-adoption.md` | Spec Kit upstream-compatible adoption, `docs/` canonical, `.specify/` derived workbench, `tasks.md` staging artifact |
 | SSOT catalog discovery | `docs/dev/ssot-registry.md` | Catalog entries and directory mappings only |
-| Skill / SubAgent responsibilities | `docs/dev/agent-skill-boundaries.md` | `speckit-*`, native skills, orchestration, implementation worker |
+| Skill / SubAgent responsibilities | `docs/dev/workflow.md` | `speckit-*`, native skills, orchestration, implementation worker |
 
 **Conflict resolution order** (highest wins):
 1. `docs/dev/workflow.md` — workflow execution rules
@@ -264,7 +266,7 @@ tasks.md (staging artifact)
 
 After materialization, `tasks.md` is demoted to `archived derived artifact`. Tracking authority transfers to Issues / PRs.
 
-`gh issue create` procedures and delivery-rollup parent editing belong to `docs/dev/workflow.md` / `docs/dev/github-ops.md`.
+`gh issue create` procedures and delivery-rollup parent editing belong to `docs/dev/workflow.md` / `docs/dev/workflow.md`.
 
 ## Registry / Discovery Rules
 

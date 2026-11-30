@@ -103,6 +103,16 @@ jobs:
             PR_NUMBER="$(gh_api "repos/${REPO}/commits/${RUN_HEAD_SHA}/pulls" --jq '[.[] | select(.state=="open")][0].number // empty')"
           fi
           if [ -z "${PR_NUMBER}" ]; then
+            # Fork runs can omit both associations. Select an exact current
+            # head from all open PR pages; never guess from a branch name.
+            PR_NUMBER="$(gh_api --paginate "repos/${REPO}/pulls?state=open&per_page=100" \
+              --jq ".[] | select(.state == \"open\" and .head.sha == \"${RUN_HEAD_SHA}\" and .base.repo.full_name == \"${REPO}\") | .number" | sort -un)"
+            if [[ "${PR_NUMBER}" == *$'\n'* ]]; then
+              echo "::error::ambiguous open PRs for workflow_run head ${RUN_HEAD_SHA}"
+              exit 1
+            fi
+          fi
+          if [ -z "${PR_NUMBER}" ]; then
             echo "::warning::no open PR associated with workflow_run head_sha ${RUN_HEAD_SHA}; nothing to verify"
             echo "pr_number=" >> "$GITHUB_OUTPUT"
             echo "live_head_sha=" >> "$GITHUB_OUTPUT"
